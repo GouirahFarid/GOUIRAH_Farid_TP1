@@ -9,6 +9,7 @@ const form = document.getElementById("form");
 const message = document.getElementById("message");
 const products = new Map();
 const orders = new Map();
+let version = 0;
 
 const getJson = async (url) => (await fetch(url)).json();
 
@@ -60,7 +61,12 @@ function fillSelect(name, list) {
 }
 
 async function load() {
+  const start = version;
   const [productList, orderList] = await Promise.all([getJson("/products"), getJson("/orders")]);
+  if (version !== start) return load();
+
+  products.clear();
+  orders.clear();
   for (const p of productList) products.set(p.id, p);
   for (const o of orderList) orders.set(o.id, o);
   renderProducts();
@@ -68,6 +74,7 @@ async function load() {
 }
 
 function updateOrder(e) {
+  version++;
   const order = JSON.parse(e.data);
   orders.set(order.id, order);
   renderOrders();
@@ -82,6 +89,7 @@ function connect() {
     source.addEventListener(name, updateOrder);
   }
   source.addEventListener("stock-changed", (e) => {
+    version++;
     const product = JSON.parse(e.data);
     products.set(product.id, product);
     renderProducts();

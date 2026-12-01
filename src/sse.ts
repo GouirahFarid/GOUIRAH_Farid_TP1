@@ -56,7 +56,9 @@ export function openStream(req: Request, res: Response, data: Database, order: O
   clients.add(client);
   console.log(`Abonnés : ${clients.size}`);
 
-  const ping = setInterval(() => res.write(": ping\n\n"), PING_DELAY);
+  const ping = setInterval(() => {
+    if (!res.writableEnded) res.write(": ping\n\n");
+  }, PING_DELAY);
 
   res.on("close", () => {
     clearInterval(ping);

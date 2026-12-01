@@ -29,11 +29,17 @@ let queue: Promise<unknown> = Promise.resolve();
 
 export function transaction<T>(fn: (data: Database) => T): Promise<T> {
   const run = async () => {
-    const data = structuredClone(await db.getObject<Database>("/"));
+    const current = await db.getObject<Database>("/");
+    const data = structuredClone(current);
     const before = data.lastEventId;
     const result = fn(data);
     if (data.lastEventId > before) {
-      await db.push("/", data, true);
+      try {
+        await db.push("/", data, true);
+      } catch (err) {
+        db.resetData(current);
+        throw err;
+      }
       data.events.filter((event) => event.id > before).forEach(broadcast);
     }
     return result;

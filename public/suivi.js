@@ -27,9 +27,22 @@ function render(order) {
 }
 
 let source;
+let timer;
+
+function disconnect() {
+  clearTimeout(timer);
+  source?.close();
+}
+
+async function checkOrder() {
+  const res = await fetch(`/orders/${id}`).catch(() => null);
+  if (res?.status === 404) statusText.textContent = "Commande introuvable";
+  else timer = setTimeout(connect, 5000);
+}
 
 function connect() {
-  source = new EventSource(`/orders/${encodeURIComponent(id)}/events`);
+  disconnect();
+  source = new EventSource(`/orders/${id}/events`);
   for (const name of ["order-snapshot", "order-created", "order-status", "order-cancelled"]) {
     source.addEventListener(name, (e) => {
       const order = JSON.parse(e.data);
@@ -38,13 +51,13 @@ function connect() {
     });
   }
   source.onerror = () => {
-    if (source.readyState === EventSource.CLOSED) statusText.textContent = "Commande introuvable";
+    if (source.readyState === EventSource.CLOSED) checkOrder();
   };
 }
 
-if (id) {
+if (/^\d+$/.test(id)) {
   connect();
-  window.addEventListener("pagehide", () => source.close());
+  window.addEventListener("pagehide", disconnect);
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) connect();
   });
