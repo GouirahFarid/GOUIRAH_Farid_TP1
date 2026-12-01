@@ -1,5 +1,7 @@
 import express from "express";
+import type { NextFunction, Request, Response } from "express";
 import { initDb, transaction } from "./db.js";
+import { HttpError } from "./errors.js";
 import { createOrder, findOrder } from "./orders.js";
 
 const app = express();
@@ -25,6 +27,24 @@ app.get("/orders/:id", async (req, res) => {
 app.post("/orders", async (req, res) => {
   const body: unknown = req.body;
   res.status(201).json(await createOrder(body));
+});
+
+app.use((_req, res) => {
+  res.status(404).json({ error: "Route introuvable" });
+});
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+  const status = err instanceof Error && "status" in err ? Number(err.status) : 500;
+  if (status >= 400 && status < 500) {
+    res.status(status).json({ error: "Requête invalide" });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: "Erreur serveur" });
 });
 
 await initDb();
