@@ -5,7 +5,7 @@ import type { Database, EventName, Order, Product, Status } from "./types.js";
 const STATUSES: Status[] = ["preparing", "shipped", "delivered", "cancelled"];
 
 const NEXT: Record<Status, Status[]> = {
-  preparing: ["shipped"],
+  preparing: ["shipped", "cancelled"],
   shipped: ["delivered"],
   delivered: [],
   cancelled: [],
@@ -61,6 +61,17 @@ function applyStatus(data: Database, order: Order, status: Status) {
     throw new HttpError(409, `Passage de ${order.status} à ${status} impossible`);
   }
   order.status = status;
+
+  if (status === "cancelled") {
+    addEvent(data, "order-cancelled", order.id, order);
+    const product = data.products.find((p) => p.id === order.productId);
+    if (product) {
+      product.stock += order.quantity;
+      addEvent(data, "stock-changed", null, product);
+    }
+    return;
+  }
+
   addEvent(data, "order-status", order.id, order);
 }
 
