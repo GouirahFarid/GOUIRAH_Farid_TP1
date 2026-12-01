@@ -1,0 +1,46 @@
+import { transaction } from "./db.js";
+import { HttpError } from "./errors.js";
+import type { Database, EventName, Order, Product } from "./types.js";
+
+const isPositiveInt = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+
+function addEvent(data: Database, name: EventName, orderId: number | null, payload: Order | Product) {
+  data.lastEventId++;
+  data.events.push({ id: data.lastEventId, name, orderId, data: structuredClone(payload) });
+}
+
+export function findOrder(data: Database, id: number): Order {
+  const order = data.orders.find((o) => o.id === id);
+  if (!order) throw new HttpError(404, "Commande introuvable");
+  return order;
+}
+
+export function createOrder(body: unknown): Promise<Order> {
+  const { userId, productId, quantity } = (body ?? {}) as Record<string, unknown>;
+
+  return transaction((data) => {
+    if (!isPositiveInt(userId) || !isPositiveInt(productId) || !isPositiveInt(quantity)) {
+      throw new HttpError(400, "userId, productId et quantity doivent être des entiers positifs");
+    }
+    if (!data.users.some((u) => u.id === userId)) throw new HttpError(404, "Client introuvable");
+
+    const product = data.products.find((p) => p.id === productId);
+    if (!product) throw new HttpError(404, "Produit introuvable");
+    if (product.stock < quantity) throw new HttpError(409, "Stock insuffisant");
+
+    product.stock -= quantity;
+    const order: Order = {
+      id: Math.max(0, ...data.orders.map((o) => o.id)) + 1,
+      userId,
+      productId,
+      quantity,
+      status: "preparing",
+      createdAt: new Date().toISOString(),
+    };
+    data.orders.push(order);
+    addEvent(data, "order-created", order.id, order);
+    addEvent(data, "stock-changed", null, product);
+    return order;
+  });
+}
