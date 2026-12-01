@@ -31,7 +31,11 @@ let source;
 function connect() {
   source = new EventSource(`/orders/${encodeURIComponent(id)}/events`);
   for (const name of ["order-snapshot", "order-created", "order-status", "order-cancelled"]) {
-    source.addEventListener(name, (e) => render(JSON.parse(e.data)));
+    source.addEventListener(name, (e) => {
+      const order = JSON.parse(e.data);
+      render(order);
+      if (order.status === "delivered" || order.status === "cancelled") source.close();
+    });
   }
   source.onerror = () => {
     if (source.readyState === EventSource.CLOSED) statusText.textContent = "Commande introuvable";

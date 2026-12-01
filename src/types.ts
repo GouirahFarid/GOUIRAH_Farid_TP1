@@ -39,3 +39,5 @@ export type Database = {
   events: AppEvent[];
   lastEventId: number;
 };
+
+export const isFinal = (status: Status) => status === "delivered" || status === "cancelled";

@@ -35,12 +35,12 @@ app.patch("/orders/:id", async (req, res) => {
   res.json(await changeStatus(Number(req.params.id), body));
 });
 
-app.get("/events", async (_req, res) => {
-  await transaction((data) => openStream(res, data, null));
+app.get("/events", async (req, res) => {
+  await transaction((data) => openStream(req, res, data, null));
 });
 
 app.get("/orders/:id/events", async (req, res) => {
-  await transaction((data) => openStream(res, data, findOrder(data, Number(req.params.id))));
+  await transaction((data) => openStream(req, res, data, findOrder(data, Number(req.params.id))));
 });
 
 app.use((_req, res) => {
