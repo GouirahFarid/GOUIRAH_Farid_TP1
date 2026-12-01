@@ -2,6 +2,7 @@
 
 GOUIRAH Farid - ESGI - Web Temps Réel
 
+Dépôt Git : https://github.com/GouirahFarid/GOUIRAH_Farid_TP1
 
 Petite boutique en ligne : on passe des commandes avec l'API REST et on suit leur statut en direct avec les Server-Sent Events.
 
