@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { initDb, transaction } from "./db.js";
 import { HttpError } from "./errors.js";
 import { changeStatus, createOrder, findOrder } from "./orders.js";
+import { openStream } from "./sse.js";
 
 const app = express();
 app.use(express.json());
@@ -32,6 +33,14 @@ app.post("/orders", async (req, res) => {
 app.patch("/orders/:id", async (req, res) => {
   const body: unknown = req.body;
   res.json(await changeStatus(Number(req.params.id), body));
+});
+
+app.get("/events", async (_req, res) => {
+  await transaction((data) => openStream(res, data, null));
+});
+
+app.get("/orders/:id/events", async (req, res) => {
+  await transaction((data) => openStream(res, data, findOrder(data, Number(req.params.id))));
 });
 
 app.use((_req, res) => {

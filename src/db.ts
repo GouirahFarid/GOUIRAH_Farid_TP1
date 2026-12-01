@@ -1,4 +1,5 @@
 import { JsonDB, Config } from "node-json-db";
+import { broadcast } from "./sse.js";
 import type { Database } from "./types.js";
 
 const db = new JsonDB(new Config("data/db", true, true, "/"));
@@ -31,7 +32,10 @@ export function transaction<T>(fn: (data: Database) => T): Promise<T> {
     const data = structuredClone(await db.getObject<Database>("/"));
     const before = data.lastEventId;
     const result = fn(data);
-    if (data.lastEventId > before) await db.push("/", data, true);
+    if (data.lastEventId > before) {
+      await db.push("/", data, true);
+      data.events.filter((event) => event.id > before).forEach(broadcast);
+    }
     return result;
   };
   const result = queue.then(run);
