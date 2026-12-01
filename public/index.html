@@ -3,8 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <title>Boutique</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="index.js"></script>
 </head>
 <body>
   <h1>Boutique</h1>
+
+  <h2>Produits</h2>
+  <ul id="products"></ul>
+
+  <h2>Commander</h2>
+  <form id="form">
+    <select name="userId"></select>
+    <select name="productId"></select>
+    <input name="quantity" type="number" min="1" value="1">
+    <button>Commander</button>
+  </form>
+  <p id="message"></p>
+
+  <h2>Commandes</h2>
+  <ul id="orders"></ul>
 </body>
 </html>

@@ -1,0 +1,16 @@
+body {
+  font-family: sans-serif;
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+#status {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.preparing { color: darkorange; }
+.shipped { color: royalblue; }
+.delivered { color: green; }
+.cancelled { color: crimson; }
