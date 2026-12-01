@@ -2,6 +2,8 @@ import { transaction } from "./db.js";
 import { HttpError } from "./errors.js";
 import type { Database, EventName, Order, Product, Status } from "./types.js";
 
+const DELIVERY_DELAY = 20_000;
+
 const STATUSES: Status[] = ["preparing", "shipped", "delivered", "cancelled"];
 
 const NEXT: Record<Status, Status[]> = {
@@ -72,16 +74,39 @@ function applyStatus(data: Database, order: Order, status: Status) {
     return;
   }
 
+  if (status === "shipped") data.shippedAt[order.id] = new Date().toISOString();
+  else delete data.shippedAt[order.id];
+
   addEvent(data, "order-status", order.id, order);
 }
 
-export function changeStatus(id: number, body: unknown): Promise<Order> {
+function deliver(id: number): Promise<void> {
+  return transaction((data) => {
+    const order = findOrder(data, id);
+    if (order.status === "shipped") applyStatus(data, order, "delivered");
+  });
+}
+
+function scheduleDelivery(id: number, shippedAt: string) {
+  const delay = Math.max(0, Date.parse(shippedAt) + DELIVERY_DELAY - Date.now());
+  setTimeout(() => deliver(id).catch(console.error), delay);
+}
+
+export async function changeStatus(id: number, body: unknown): Promise<Order> {
   const { status } = (body ?? {}) as Record<string, unknown>;
 
-  return transaction((data) => {
+  const { order, shippedAt } = await transaction((data) => {
     if (!isStatus(status)) throw new HttpError(400, "Statut invalide");
     const order = findOrder(data, id);
     applyStatus(data, order, status);
-    return order;
+    return { order, shippedAt: data.shippedAt[id] };
   });
+
+  if (shippedAt) scheduleDelivery(id, shippedAt);
+  return order;
+}
+
+export async function resumeDeliveries(): Promise<void> {
+  const shippedAt = await transaction((data) => data.shippedAt);
+  for (const [id, date] of Object.entries(shippedAt)) scheduleDelivery(Number(id), date);
 }

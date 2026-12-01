@@ -2,7 +2,7 @@ import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import { initDb, transaction } from "./db.js";
 import { HttpError } from "./errors.js";
-import { changeStatus, createOrder, findOrder } from "./orders.js";
+import { changeStatus, createOrder, findOrder, resumeDeliveries } from "./orders.js";
 import { openStream } from "./sse.js";
 
 const app = express();
@@ -62,6 +62,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 await initDb();
+await resumeDeliveries();
 
 const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, () => console.log(`http://localhost:${PORT}`));
