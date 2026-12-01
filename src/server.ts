@@ -2,7 +2,7 @@ import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import { initDb, transaction } from "./db.js";
 import { HttpError } from "./errors.js";
-import { createOrder, findOrder } from "./orders.js";
+import { changeStatus, createOrder, findOrder } from "./orders.js";
 
 const app = express();
 app.use(express.json());
@@ -27,6 +27,11 @@ app.get("/orders/:id", async (req, res) => {
 app.post("/orders", async (req, res) => {
   const body: unknown = req.body;
   res.status(201).json(await createOrder(body));
+});
+
+app.patch("/orders/:id", async (req, res) => {
+  const body: unknown = req.body;
+  res.json(await changeStatus(Number(req.params.id), body));
 });
 
 app.use((_req, res) => {

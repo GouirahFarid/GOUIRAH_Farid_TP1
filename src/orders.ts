@@ -1,6 +1,17 @@
 import { transaction } from "./db.js";
 import { HttpError } from "./errors.js";
-import type { Database, EventName, Order, Product } from "./types.js";
+import type { Database, EventName, Order, Product, Status } from "./types.js";
+
+const STATUSES: Status[] = ["preparing", "shipped", "delivered", "cancelled"];
+
+const NEXT: Record<Status, Status[]> = {
+  preparing: ["shipped"],
+  shipped: ["delivered"],
+  delivered: [],
+  cancelled: [],
+};
+
+const isStatus = (value: unknown): value is Status => STATUSES.some((s) => s === value);
 
 const isPositiveInt = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
@@ -41,6 +52,25 @@ export function createOrder(body: unknown): Promise<Order> {
     data.orders.push(order);
     addEvent(data, "order-created", order.id, order);
     addEvent(data, "stock-changed", null, product);
+    return order;
+  });
+}
+
+function applyStatus(data: Database, order: Order, status: Status) {
+  if (!NEXT[order.status].includes(status)) {
+    throw new HttpError(409, `Passage de ${order.status} à ${status} impossible`);
+  }
+  order.status = status;
+  addEvent(data, "order-status", order.id, order);
+}
+
+export function changeStatus(id: number, body: unknown): Promise<Order> {
+  const { status } = (body ?? {}) as Record<string, unknown>;
+
+  return transaction((data) => {
+    if (!isStatus(status)) throw new HttpError(400, "Statut invalide");
+    const order = findOrder(data, id);
+    applyStatus(data, order, status);
     return order;
   });
 }
